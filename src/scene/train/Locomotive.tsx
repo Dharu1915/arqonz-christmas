@@ -243,7 +243,7 @@ export function Locomotive({ children, quality = 'high' }: { children?: ReactNod
     frontRef.current?.getWorldPosition(locoAnchors.front)
     locoAnchors.ready = true
     if (cabLight.current) cabLight.current.intensity = 9 * train.cabGlow * stage.headlight
-    if (keyLight.current) keyLight.current.intensity = 8.5 * stage.headlight * (1 - THREE.MathUtils.smoothstep(train.s, STATION_STOP_S + 4, STATION_STOP_S + 40))
+    if (keyLight.current) keyLight.current.intensity = 5.5 * stage.headlight * (1 - THREE.MathUtils.smoothstep(train.s, STATION_STOP_S + 4, STATION_STOP_S + 40))
   })
 
   const { cab } = LOCO

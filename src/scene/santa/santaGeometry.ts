@@ -1,141 +1,151 @@
 import * as THREE from 'three'
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { mulberry32, simplex2 } from '../../lib/noise'
 
-/** Procedural geometry for Santa. Units are metres; he stands 1.75 m tall. */
+/**
+ * Smooth, sculpted forms for Santa. Units are metres; he stands 1.95 m to the
+ * top of his hat, about half of it head and beard. Forward is +Z.
+ */
+export const WAIST = 0.72
+export const NECK = 1.2
+/** The body is a little shallower than it is wide. */
+export const DEPTH = 0.88
 
+const { smoothstep, lerp } = THREE.MathUtils
+
+/** Pear-shaped coat; pivot at the waist. */
+const COAT: [number, number][] = [
+  [0.001, 0.47], [0.41, 0.47], [0.43, 0.55], [0.428, 0.66], [0.42, 0.74], [0.414, 0.82], [0.395, 0.93],
+  [0.355, 1.04], [0.295, 1.13], [0.21, 1.2], [0.11, 1.25], [0.001, 1.27],
+]
 export function coatGeometry() {
-  // Profile of a belted velvet coat: flared hem, round belly, sloping shoulders.
-  const profile: [number, number][] = [
-    [0.001, 0.56], [0.37, 0.56], [0.395, 0.64], [0.425, 0.78], [0.445, 0.92], [0.45, 1.02],
-    [0.44, 1.12], [0.405, 1.24], [0.35, 1.35], [0.275, 1.45], [0.18, 1.52], [0.09, 1.56], [0.001, 1.57],
-  ]
-  const g = new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 48)
-  const p = g.attributes.position as THREE.BufferAttribute
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i)
-    // belly pushes forward; back stays flatter; soft cloth folds
-    const belly = THREE.MathUtils.smoothstep(y, 0.75, 1.02) * (1 - THREE.MathUtils.smoothstep(y, 1.1, 1.38))
-    const front = Math.max(0, z)
-    const fold = simplex2(Math.atan2(z, x) * 3.2, y * 3) * 0.008 + simplex2(x * 14, y * 9 + z * 14) * 0.004
-    const k = 1 + fold
-    p.setXYZ(i, x * k, y, (z * (z > 0 ? 1.04 : 0.86) + belly * 0.05 * (front > 0 ? 1 : 0)) * k)
-  }
-  g.computeVertexNormals()
-  g.translate(0, -1.0, 0) // pivot at the waist
-  return g
-}
-
-/** Fluffy white fur: a torus or any base geometry roughened with clumpy noise. */
-export function furTorus(R: number, r: number, flattenZ = 1) {
-  const g = new THREE.TorusGeometry(R, r, 10, 56)
-  return furify(g, r * 0.35, flattenZ)
-}
-export function furify(g: THREE.BufferGeometry, amount: number, flattenZ = 1) {
-  const p = g.attributes.position as THREE.BufferAttribute
-  const n = g.attributes.normal as THREE.BufferAttribute
-  for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i)
-    const k = (simplex2(x * 38 + z * 21, y * 38 - z * 17) * 0.75 + simplex2(x * 70, y * 70 + z * 50) * 0.15) * amount
-    p.setXYZ(i, x + n.getX(i) * k, y + n.getY(i) * k, (z + n.getZ(i) * k) * flattenZ)
-  }
+  const curve = new THREE.SplineCurve(COAT.slice(1).map(([r, y]) => new THREE.Vector2(r, y - WAIST)))
+  const g = new THREE.LatheGeometry([new THREE.Vector2(0.001, 0.47 - WAIST), ...curve.getPoints(36)], 48)
+  g.scale(1, 1, DEPTH)
   g.computeVertexNormals()
   return g
 }
 
-/** Fur strip running down the front of the coat, following the belly. */
+/** Puffy band of fur (or a belt) around Y, with a rounded cross-section. */
+export function band(radius: number, thickness: number, height: number, depth = 1) {
+  const pts: THREE.Vector2[] = []
+  for (let i = 0; i <= 20; i++) {
+    const a = (i / 20) * Math.PI * 2
+    const c = Math.cos(a)
+    const s = Math.sin(a)
+    // a squared-off circle reads as a stuffed roll rather than a ring
+    pts.push(new THREE.Vector2(radius + (Math.sign(c) * Math.pow(Math.abs(c), 0.75) * thickness) / 2, (Math.sign(s) * Math.pow(Math.abs(s), 0.75) * height) / 2))
+  }
+  const g = new THREE.LatheGeometry(pts, 48)
+  g.scale(1, 1, depth)
+  g.computeVertexNormals()
+  return g
+}
+
+/** A tube whose thickness changes along its length: [x, y, z, radius] per knot. */
+export function taper(knots: [number, number, number, number][], around = 20, steps = 40) {
+  const curve = new THREE.CatmullRomCurve3(knots.map(([x, y, z]) => new THREE.Vector3(x, y, z)))
+  const g = new THREE.TubeGeometry(curve, steps, 1, around, false)
+  const p = g.attributes.position as THREE.BufferAttribute
+  const v = new THREE.Vector3()
+  for (let i = 0; i < p.count; i++) {
+    const t = Math.floor(i / (around + 1)) / steps
+    const c = curve.getPointAt(t)
+    // radii are given per knot, so find where this point sits between knots
+    const u = curve.getUtoTmapping(t, 0) * (knots.length - 1)
+    const k = Math.min(knots.length - 2, Math.floor(u))
+    const r = lerp(knots[k][3], knots[k + 1][3], smoothstep(u - k, 0, 1))
+    v.fromBufferAttribute(p, i).sub(c).multiplyScalar(r).add(c)
+    p.setXYZ(i, v.x, v.y, v.z)
+  }
+  g.computeVertexNormals()
+  return g
+}
+
+/** Cream strip down the front of the coat, following the belly. */
 export function frontTrimGeometry() {
-  const pts: THREE.Vector3[] = []
-  for (let i = 0; i <= 14; i++) {
-    const y = 0.58 + (i / 14) * 0.94
-    const r = y < 1.02 ? 0.385 + (y - 0.58) * 0.148 : 0.45 - Math.pow((y - 1.02) / 0.5, 1.6) * 0.33
-    pts.push(new THREE.Vector3(0, y - 1.0, r * 1.04 + 0.02 + (y > 0.75 && y < 1.35 ? 0.045 : 0)))
-  }
-  const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.05, 10, false)
-  return furify(g, 0.011)
+  const pts = COAT.filter(([r, y]) => y > 0.5 && r > 0.15).map(([r, y]) => new THREE.Vector3(0, y - WAIST, r * DEPTH))
+  const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 32, 0.042, 14, false)
+  g.scale(1.45, 1, 1)
+  g.computeVertexNormals()
+  return g
 }
 
-/** Clumpy curls: many small ellipsoids merged into one fluffy mass. */
-function curls(count: number, place: (i: number, rand: () => number) => { p: [number, number, number]; s: [number, number, number] }, seed: number) {
-  const rand = mulberry32(seed)
-  const geos: THREE.BufferGeometry[] = []
-  const e = new THREE.Euler()
-  for (let i = 0; i < count; i++) {
-    const { p, s } = place(i, rand)
-    const g = new THREE.IcosahedronGeometry(1, 2)
-    const pos = g.attributes.position as THREE.BufferAttribute
-    const seedOff = rand() * 50
-    for (let k = 0; k < pos.count; k++) {
-      const x = pos.getX(k), y = pos.getY(k), z = pos.getZ(k)
-      const q = 1 + simplex2(x * 2.2 + seedOff, y * 2.2 + z * 2) * 0.12
-      pos.setXYZ(k, x * q, y * q, z * q)
-    }
-    e.set((rand() - 0.5) * 0.8, rand() * Math.PI, (rand() - 0.5) * 0.8)
-    g.scale(...s)
-    g.applyMatrix4(new THREE.Matrix4().makeRotationFromEuler(e))
-    g.translate(...p)
-    geos.push(g) // keeps the analytic smooth normals, so curls shade softly
-  }
-  return mergeGeometries(geos)!
-}
-
-/** Full, wavy beard falling onto the chest (local to the head group). */
+/**
+ * Full beard, local to the head: wraps up to the ears at the sides, dips below
+ * the moustache in the middle and falls in soft locks to a rounded point.
+ */
 export function beardGeometry() {
-  return curls(
-    92,
-    (i, rand) => {
-      const v = Math.pow(i / 92, 0.85)
-      const u = (rand() - 0.5) * 2 * 1.25 * (1 - v * 0.35)
-      const w = 0.135 * (1 - Math.pow(v, 2.2)) + 0.03
-      const y = 0.055 - v * 0.33 + (rand() - 0.5) * 0.03
-      const z = 0.055 + Math.cos(u) * 0.088 * (1 - v * 0.1) + (rand() - 0.5) * 0.02
-      const sz = 0.04 + rand() * 0.016 - v * 0.006
-      return { p: [Math.sin(u) * w, y, z], s: [sz, sz * 1.35, sz * 0.9] }
-    },
-    21,
-  )
-}
-
-export function moustacheGeometry() {
-  return curls(
-    22,
-    (i, rand) => {
-      const side = i % 2 === 0 ? 1 : -1
-      const t = Math.floor(i / 2) / 10
-      const x = side * (0.012 + t * 0.085)
-      const y = 0.088 - t * 0.022 + Math.sin(t * Math.PI) * 0.012 + t * t * 0.022
-      const z = 0.135 - t * 0.032
-      const sz = 0.021 * (1 - t * 0.45) + rand() * 0.004
-      return { p: [x, y, z], s: [sz * 1.15, sz, sz] }
-    },
-    9,
-  )
-}
-
-export function hairGeometry() {
-  return curls(
-    46,
-    (i, rand) => {
-      const a = THREE.MathUtils.lerp(1.15, Math.PI * 2 - 1.15, i / 46) // behind the ears, around the back
-      const y = 0.02 + rand() * 0.14
-      return { p: [Math.sin(a) * 0.125, y, Math.cos(a) * 0.122], s: [0.032, 0.036, 0.03] }
-    },
-    33,
-  )
-}
-
-/** Soft velvet stocking cap, flopped to one side. Returns cone + tip position. */
-export function hatGeometry() {
-  const H = 0.36
-  const g = new THREE.ConeGeometry(0.142, H, 28, 12, true)
-  g.translate(0, H / 2, 0)
+  const g = new THREE.SphereGeometry(1, 96, 64)
   const p = g.attributes.position as THREE.BufferAttribute
   for (let i = 0; i < p.count; i++) {
-    const x = p.getX(i), y = p.getY(i), z = p.getZ(i)
-    const t = y / H
-    const wr = 1 + simplex2(Math.atan2(z, x) * 2, y * 14) * 0.05 * t
-    p.setXYZ(i, x * wr + 0.17 * t * t, y - 0.13 * t * t, z * wr - 0.05 * t * t)
+    const nx = p.getX(i), ny = p.getY(i), nz = p.getZ(i)
+    const down = Math.max(0, -ny)
+    const narrow = 1 - 0.3 * Math.pow(down, 1.6)
+    let x = nx * 0.262 * narrow
+    let y = 0.05 + ny * (ny > 0 ? 0.26 : 0.34)
+    // the lower half rests forward on his belly
+    let z = 0.045 + nz * 0.225 * (1 - 0.12 * down) + 0.27 * Math.pow(down, 1.15)
+    // locks: shallow valleys that sweep inward toward the tip
+    const a = Math.atan2(nx, Math.max(nz, 0.02))
+    const lock = Math.abs(Math.sin(a * 6 + Math.sin(ny * 3) * 0.35 * Math.sign(a)))
+    const show = smoothstep(down, 0.02, 0.45) * smoothstep(nz, -0.2, 0.3)
+    const cut = (1 - Math.pow(lock, 0.55)) * 0.15 * show
+    x *= 1 - cut
+    z -= cut * 0.28 * Math.max(nz, 0)
+    y += down * cut * 0.5
+    // open the top for the face
+    const line = lerp(0.1, 0.27, smoothstep(Math.abs(x), 0.1, 0.225))
+    if (y > line) y = line + (y - line) * 0.06
+    p.setXYZ(i, x, y, z)
   }
   g.computeVertexNormals()
-  return { geo: g, tip: new THREE.Vector3(0.17, H - 0.13, -0.05) }
+  return g
+}
+
+/** One half of the moustache, sweeping out from under the nose and curling up. */
+export function moustacheGeometry(side: 1 | -1) {
+  return taper(
+    [
+      [side * -0.004, 0.158, 0.262, 0.016],
+      [side * 0.045, 0.152, 0.272, 0.042],
+      [side * 0.105, 0.128, 0.25, 0.045],
+      [side * 0.165, 0.128, 0.205, 0.03],
+      [side * 0.205, 0.165, 0.165, 0.004],
+    ],
+    18,
+    30,
+  )
+}
+
+/** Velvet cap that rises, folds over and droops to one side. */
+export function hatGeometry() {
+  return taper([
+    [0, -0.01, 0, 0.232],
+    [0.005, 0.08, -0.01, 0.215],
+    [0.04, 0.17, -0.02, 0.165],
+    [0.14, 0.215, -0.02, 0.115],
+    [0.25, 0.165, -0.005, 0.075],
+    [0.32, 0.05, 0.01, 0.04],
+  ], 28, 48)
+}
+export const HAT_TIP = new THREE.Vector3(0.335, 0.005, 0.012)
+
+/** Rounded rectangular belt buckle with an open middle. */
+export function buckleGeometry() {
+  const rect = (w: number, h: number, r: number, s: THREE.Shape | THREE.Path) => {
+    s.moveTo(-w + r, -h)
+    s.lineTo(w - r, -h)
+    s.quadraticCurveTo(w, -h, w, -h + r)
+    s.lineTo(w, h - r)
+    s.quadraticCurveTo(w, h, w - r, h)
+    s.lineTo(-w + r, h)
+    s.quadraticCurveTo(-w, h, -w, h - r)
+    s.lineTo(-w, -h + r)
+    s.quadraticCurveTo(-w, -h, -w + r, -h)
+    return s
+  }
+  const shape = rect(0.1, 0.085, 0.03, new THREE.Shape()) as THREE.Shape
+  shape.holes.push(rect(0.062, 0.047, 0.012, new THREE.Path()))
+  const g = new THREE.ExtrudeGeometry(shape, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.01, bevelOffset: -0.004, bevelSegments: 3, curveSegments: 6 })
+  g.center()
+  return g
 }

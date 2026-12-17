@@ -134,6 +134,10 @@ studio's characters, models or branding are used.
 - Trees, mountains, rocks, far cottages, gifts, people, the train's proportions and Santa were remodelled; every palette
   was brightened. The realistic version is the first commit on `main`.
 
+### Santa
+Remodelled from the client's reference picture: closed happy eyes, full swept beard, drooping hat, gold buckle, brown
+gloves and boots, one hand on his hip. Forms are in `santaGeometry.ts`, the rig and gestures in `Santa.tsx`.
+
 ## Production assets still required
 Everything in the scene is procedural today. These need to be supplied or commissioned:
 
