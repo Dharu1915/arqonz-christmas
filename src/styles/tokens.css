@@ -1,0 +1,36 @@
+/* Arqonz Christmas 2026 — design tokens */
+:root {
+  /* Brand */
+  --c-deep-teal: #003d40;
+  --c-brand-green: #299474;
+  --c-charcoal: #171b1b;
+  --c-turquoise: #00b9ae;
+  --c-white: #ffffff;
+  --c-gold: #d9b77a;
+
+  /* Derived */
+  --c-ink: #050c0d;
+  --c-teal-900: #021a1c;
+  --c-teal-glass: rgba(0, 61, 64, 0.38);
+  --c-turq-glow: rgba(0, 185, 174, 0.45);
+  --c-gold-soft: rgba(217, 183, 122, 0.18);
+  --c-gold-line: rgba(217, 183, 122, 0.55);
+  --c-text: #eef6f5;
+  --c-text-dim: rgba(238, 246, 245, 0.66);
+
+  /* Type */
+  --font-display: 'Bricolage Grotesque Variable', 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'Ubuntu', ui-sans-serif, system-ui, sans-serif;
+  --fs-eyebrow: clamp(0.68rem, 0.62rem + 0.25vw, 0.8rem);
+  --fs-hero: clamp(2.1rem, 1.2rem + 3.1vw, 4.4rem);
+  --fs-body: clamp(0.95rem, 0.9rem + 0.2vw, 1.05rem);
+  --tracking-wide: 0.32em;
+
+  /* Space & shape */
+  /* never under a notch, a rounded corner or the home indicator */
+  --pad-x: max(clamp(1.25rem, 4vw, 4rem), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  --pad-y: max(clamp(1rem, 3.2vh, 2.5rem), env(safe-area-inset-top, 0px), env(safe-area-inset-bottom, 0px));
+  --radius-pill: 999px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-cinematic: cubic-bezier(0.65, 0, 0.35, 1);
+}
