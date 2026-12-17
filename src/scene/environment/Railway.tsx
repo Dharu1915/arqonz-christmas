@@ -307,28 +307,28 @@ export function Railway() {
   return (
     <group>
       <mesh geometry={bed} receiveShadow>
-        <meshStandardMaterial color="#b9c6ca" roughness={0.95} side={THREE.DoubleSide} />
+        <meshStandardMaterial color="#c3d2ea" roughness={0.95} side={THREE.DoubleSide} />
       </mesh>
       {rails.map((g, i) => (
         <mesh key={i} geometry={g} castShadow receiveShadow>
-          <meshStandardMaterial color="#9aa6a8" metalness={0.85} roughness={0.32} envMapIntensity={1.2} side={THREE.DoubleSide} />
+          <meshStandardMaterial color="#b4c3d8" metalness={0.6} roughness={0.32} envMapIntensity={1.2} side={THREE.DoubleSide} />
         </mesh>
       ))}
       <instancedMesh ref={sleeperRef} args={[undefined, undefined, sleepers.length]} castShadow receiveShadow>
         <boxGeometry args={[2.5, 0.18, 0.26]} />
-        <meshStandardMaterial color="#3d2b20" roughness={0.88} />
+        <meshStandardMaterial color="#8a5638" roughness={0.88} />
       </instancedMesh>
       <instancedMesh ref={capRef} args={[undefined, undefined, sleepers.length]} receiveShadow>
         <boxGeometry args={[2.1, 0.06, 0.3]} />
-        <meshStandardMaterial color="#e9f2f5" roughness={0.8} />
+        <meshStandardMaterial color="#f5faff" roughness={0.8} />
       </instancedMesh>
       <instancedMesh ref={postRef} args={[undefined, undefined, lanterns.length]} castShadow>
         <cylinderGeometry args={[0.05, 0.08, 2.1, 8]} />
-        <meshStandardMaterial color="#141a1a" metalness={0.6} roughness={0.45} />
+        <meshStandardMaterial color="#33466e" metalness={0.2} roughness={0.45} />
       </instancedMesh>
       <instancedMesh ref={lampRef} args={[lampGeo, lampMat, lanterns.length]} />
       <instancedMesh ref={capRef2} args={[capGeo, undefined, lanterns.length]} castShadow>
-        <meshStandardMaterial color="#121717" metalness={0.7} roughness={0.4} />
+        <meshStandardMaterial color="#2f4168" metalness={0.2} roughness={0.4} />
       </instancedMesh>
       <instancedMesh ref={poolRef} args={[poolGeo, poolMat, lanterns.length]} renderOrder={2} />
       <points geometry={glow.geo} material={glow.mat} renderOrder={6} />

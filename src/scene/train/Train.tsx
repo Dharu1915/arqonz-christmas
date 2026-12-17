@@ -6,6 +6,7 @@ import { Santa } from '../santa/Santa'
 import { Baked } from '../Baked'
 import { Coach, Tender } from './Cars'
 import { Locomotive } from './Locomotive'
+import { simplifyShapes } from '../look'
 import { simplifyMaterials } from './materials'
 import { SteamSmoke } from './SteamSmoke'
 import { CONSIST, carFrontS, poseCar, train } from './trainState'
@@ -18,7 +19,11 @@ import { CONSIST, carFrontS, poseCar, train } from './trainState'
 export function Train({ quality }: { quality: QualityProfile }) {
   const cars = useRef<(THREE.Group | null)[]>([])
   const last = useRef(train.s)
-  useMemo(() => quality.tier === 'low' && simplifyMaterials(), [quality.tier])
+  useMemo(() => {
+    if (quality.tier !== 'low') return
+    simplifyMaterials()
+    simplifyShapes()
+  }, [quality.tier])
 
   useFrame((_, delta) => {
     // odometer & speed from the Director-driven position

@@ -7,8 +7,8 @@ import { mulberry32, simplex2 } from '../../lib/noise'
 export function coatGeometry() {
   // Profile of a belted velvet coat: flared hem, round belly, sloping shoulders.
   const profile: [number, number][] = [
-    [0.001, 0.56], [0.335, 0.56], [0.345, 0.64], [0.36, 0.78], [0.375, 0.92], [0.385, 1.02],
-    [0.38, 1.12], [0.35, 1.24], [0.31, 1.35], [0.25, 1.45], [0.17, 1.52], [0.09, 1.56], [0.001, 1.57],
+    [0.001, 0.56], [0.37, 0.56], [0.395, 0.64], [0.425, 0.78], [0.445, 0.92], [0.45, 1.02],
+    [0.44, 1.12], [0.405, 1.24], [0.35, 1.35], [0.275, 1.45], [0.18, 1.52], [0.09, 1.56], [0.001, 1.57],
   ]
   const g = new THREE.LatheGeometry(profile.map(([r, y]) => new THREE.Vector2(r, y)), 48)
   const p = g.attributes.position as THREE.BufferAttribute
@@ -36,7 +36,7 @@ export function furify(g: THREE.BufferGeometry, amount: number, flattenZ = 1) {
   const n = g.attributes.normal as THREE.BufferAttribute
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i)
-    const k = (simplex2(x * 38 + z * 21, y * 38 - z * 17) * 0.6 + simplex2(x * 90, y * 90 + z * 60) * 0.4) * amount
+    const k = (simplex2(x * 38 + z * 21, y * 38 - z * 17) * 0.75 + simplex2(x * 70, y * 70 + z * 50) * 0.15) * amount
     p.setXYZ(i, x + n.getX(i) * k, y + n.getY(i) * k, (z + n.getZ(i) * k) * flattenZ)
   }
   g.computeVertexNormals()
@@ -48,11 +48,11 @@ export function frontTrimGeometry() {
   const pts: THREE.Vector3[] = []
   for (let i = 0; i <= 14; i++) {
     const y = 0.58 + (i / 14) * 0.94
-    const r = y < 1.02 ? 0.345 + (y - 0.58) * 0.09 : 0.385 - Math.pow((y - 1.02) / 0.5, 1.6) * 0.27
+    const r = y < 1.02 ? 0.385 + (y - 0.58) * 0.148 : 0.45 - Math.pow((y - 1.02) / 0.5, 1.6) * 0.33
     pts.push(new THREE.Vector3(0, y - 1.0, r * 1.04 + 0.02 + (y > 0.75 && y < 1.35 ? 0.045 : 0)))
   }
   const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.05, 10, false)
-  return furify(g, 0.016)
+  return furify(g, 0.011)
 }
 
 /** Clumpy curls: many small ellipsoids merged into one fluffy mass. */
@@ -67,7 +67,7 @@ function curls(count: number, place: (i: number, rand: () => number) => { p: [nu
     const seedOff = rand() * 50
     for (let k = 0; k < pos.count; k++) {
       const x = pos.getX(k), y = pos.getY(k), z = pos.getZ(k)
-      const q = 1 + simplex2(x * 2.2 + seedOff, y * 2.2 + z * 2) * 0.22
+      const q = 1 + simplex2(x * 2.2 + seedOff, y * 2.2 + z * 2) * 0.12
       pos.setXYZ(k, x * q, y * q, z * q)
     }
     e.set((rand() - 0.5) * 0.8, rand() * Math.PI, (rand() - 0.5) * 0.8)
@@ -89,7 +89,7 @@ export function beardGeometry() {
       const w = 0.135 * (1 - Math.pow(v, 2.2)) + 0.03
       const y = 0.055 - v * 0.33 + (rand() - 0.5) * 0.03
       const z = 0.055 + Math.cos(u) * 0.088 * (1 - v * 0.1) + (rand() - 0.5) * 0.02
-      const sz = 0.032 + rand() * 0.016 - v * 0.006
+      const sz = 0.04 + rand() * 0.016 - v * 0.006
       return { p: [Math.sin(u) * w, y, z], s: [sz, sz * 1.35, sz * 0.9] }
     },
     21,

@@ -22,9 +22,9 @@ export function SnowTerrain({ segments }: { segments: number }) {
     geo.rotateX(-Math.PI / 2)
     const pos = geo.attributes.position as THREE.BufferAttribute
     const colors = new Float32Array(pos.count * 3)
-    const snow = new THREE.Color('#e8f1f4')
-    const hollow = new THREE.Color('#a9c6d0')
-    const bed = new THREE.Color('#c9d5d8')
+    const snow = new THREE.Color('#f3f8ff')
+    const hollow = new THREE.Color('#a8c8f0')
+    const bed = new THREE.Color('#cfdcee')
     const c = new THREE.Color()
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i)

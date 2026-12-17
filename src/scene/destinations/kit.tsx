@@ -11,27 +11,27 @@ const std = (p: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardM
 const glow = (color: string, intensity: number, base = '#101516') =>
   wakeable(std({ color: base, emissive: new THREE.Color(color), emissiveIntensity: intensity, roughness: 0.4 }))
 export const DM = {
-  white: std({ color: '#d9dfe0', roughness: 0.7 }),
-  stone: std({ color: '#7f8b90', roughness: 0.9 }),
-  slate: std({ color: '#2a3539', roughness: 0.7 }),
-  teal: std({ color: '#0a5054', roughness: 0.45, metalness: 0.2 }),
-  green: std({ color: '#299474', roughness: 0.5 }),
-  snow: std({ color: '#eef4f7', roughness: 0.85, side: THREE.DoubleSide }),
-  plaster: std({ color: '#d9c8a8', roughness: 0.9, side: THREE.DoubleSide }),
-  timber: std({ color: '#4a2f1f', roughness: 0.75 }),
-  oak: std({ color: '#a9774a', roughness: 0.65 }),
-  concrete: std({ color: '#9aa3a5', roughness: 0.95 }),
-  clay: std({ color: '#b5573a', roughness: 0.8 }),
-  warm: glow('#ffac50', 1.4, '#3b2411'),
-  warmDim: glow('#ff9c48', 0.5, '#3b2411'),
+  white: std({ color: '#f5f0e6', roughness: 0.7 }),
+  stone: std({ color: '#93a6c4', roughness: 0.9 }),
+  slate: std({ color: '#42567f', roughness: 0.7 }),
+  teal: std({ color: '#108c8a', roughness: 0.5 }),
+  green: std({ color: '#36b48c', roughness: 0.5 }),
+  snow: std({ color: '#f7fbff', roughness: 0.85, side: THREE.DoubleSide }),
+  plaster: std({ color: '#ffe3b0', roughness: 0.9, side: THREE.DoubleSide }),
+  timber: std({ color: '#8a5233', roughness: 0.75 }),
+  oak: std({ color: '#d3935a', roughness: 0.65 }),
+  concrete: std({ color: '#b3bfd2', roughness: 0.95 }),
+  clay: std({ color: '#e07350', roughness: 0.8 }),
+  warm: glow('#ffac50', 1.3, '#8a5520'),
+  warmDim: glow('#ff9c48', 0.6, '#7a4a1e'),
   turq: glow('#00b9ae', 1.6),
   cyan: glow('#5ff0e4', 1.9),
   gold: glow('#ffd27a', 1.6, '#6b4d1c'),
-  glass: wakeable(std({ color: '#12383c', emissive: new THREE.Color('#ffb565'), emissiveIntensity: 0.1, roughness: 0.08, metalness: 0.5, envMapIntensity: 1.6 })),
-  dome: wakeable(std({ color: '#0b3b40', emissive: new THREE.Color('#00b9ae'), emissiveIntensity: 0.12, roughness: 0.25, metalness: 0.2, flatShading: true })),
-  skin: std({ color: '#c98f6b', roughness: 0.6 }),
-  hiVis: std({ color: '#e8842a', roughness: 0.7 }),
-  navy: std({ color: '#1d3a55', roughness: 0.8 }),
+  glass: wakeable(std({ color: '#2a7d92', emissive: new THREE.Color('#ffb565'), emissiveIntensity: 0.1, roughness: 0.08, metalness: 0.5, envMapIntensity: 1.6 })),
+  dome: wakeable(std({ color: '#168089', emissive: new THREE.Color('#00b9ae'), emissiveIntensity: 0.12, roughness: 0.25, metalness: 0.1 })),
+  skin: std({ color: '#e0a27c', roughness: 0.6 }),
+  hiVis: std({ color: '#ff9a35', roughness: 0.7 }),
+  navy: std({ color: '#3767a8', roughness: 0.8 }),
 }
 
 type V3 = [number, number, number]
@@ -75,28 +75,32 @@ export function Gable({ w, d, h, p, m = DM.slate }: { w: number; d: number; h: n
       <mesh geometry={tri} material={DM.plaster} />
       {[1, -1].map((sd) => (
         <group key={sd} position={[0, h / 2, (sd * d) / 4]} rotation={[sd * a, 0, 0]}>
-          <B m={m} s={[w + 0.6, 0.12, len]} />
-          <B m={DM.snow} s={[w + 0.5, 0.16, len - 0.1]} p={[0, 0.13, 0]} />
+          <B m={m} s={[w + 0.6, 0.2, len]} />
+          <B m={DM.snow} s={[w + 0.7, 0.42, len + 0.1]} p={[0, 0.28, 0]} />
         </group>
       ))}
     </group>
   )
 }
 
-/** A simple miniature person; `hat` adds a hard hat. */
+/** A little film-style character: big head, round body, short legs; `hat` adds a hard hat. */
 export function Person({ p, yaw = 0, coat, hat }: { p: V3; yaw?: number; coat: THREE.Material; hat?: THREE.Material }) {
   return (
     <group position={p} rotation={[0, yaw, 0]}>
       {[0.09, -0.09].map((x) => (
-        <C key={x} m={DM.slate} a={[0.08, 0.09, 0.75, 8]} p={[x, 0.38, 0]} />
+        <C key={x} m={DM.slate} a={[0.1, 0.12, 0.5, 12]} p={[x * 1.3, 0.25, 0]} />
       ))}
-      <C m={coat} a={[0.17, 0.25, 0.75, 12]} p={[0, 1.08, 0]} />
+      <C m={coat} a={[0.17, 0.34, 0.85, 18]} p={[0, 0.84, 0]} />
       {[1, -1].map((sd) => (
-        <C key={sd} m={coat} a={[0.06, 0.07, 0.62, 8]} p={[sd * 0.25, 1.12, 0.06]} r={[-0.25, 0, sd * 0.18]} />
+        <C key={sd} m={coat} a={[0.09, 0.1, 0.56, 12]} p={[sd * 0.32, 0.92, 0.06]} r={[-0.25, 0, sd * 0.35]} />
       ))}
-      <S m={DM.skin} a={0.16} p={[0, 1.62, 0]} />
-      {hat && <C m={hat} a={[0.1, 0.19, 0.13, 14]} p={[0, 1.76, 0]} />}
-      {hat && <C m={hat} a={[0.23, 0.23, 0.025, 14]} p={[0, 1.7, 0.03]} />}
+      <S m={DM.skin} a={0.28} p={[0, 1.48, 0]} />
+      <S m={DM.skin} a={0.05} p={[0, 1.45, 0.28]} />
+      {[0.1, -0.1].map((x) => (
+        <S key={x} m={MAT.rubber} a={0.035} p={[x, 1.53, 0.255]} />
+      ))}
+      {hat && <C m={hat} a={[0.17, 0.3, 0.22, 18]} p={[0, 1.73, 0]} />}
+      {hat && <C m={hat} a={[0.36, 0.36, 0.05, 18]} p={[0, 1.64, 0.05]} />}
     </group>
   )
 }

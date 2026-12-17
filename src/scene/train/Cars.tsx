@@ -134,7 +134,7 @@ export function Coach({ seed = 1 }: { seed?: number }) {
   const geo = useMemo(
     () => ({
       roof: archGeometry(3.6, body.halfW + 0.12, len - 0.1),
-      roofSnow: archGeometry(3.66, body.halfW - 0.05, len - 0.5),
+      roofSnow: archGeometry(3.8, body.halfW + 0.02, len - 0.3),
       clerestory: archGeometry(1.8, 0.62, len - 2.4),
       swags: [1, -1].map((sd) => {
         const pts: THREE.Vector3[] = []
@@ -211,7 +211,7 @@ export function Coach({ seed = 1 }: { seed?: number }) {
       ))}
       <mesh geometry={geo.roof} material={MAT.paintDark} position={[0, body.y1 + 0.34, 0]} castShadow />
       <mesh geometry={geo.clerestory} material={MAT.paintDark} position={[0, body.y1 + 0.62, 0]} />
-      <mesh geometry={geo.roofSnow} material={MAT.snow} position={[0, body.y1 + 0.4, 0]} />
+      <mesh geometry={geo.roofSnow} material={MAT.snow} position={[0, body.y1 + 0.5, 0]} />
       <FairyLights points={lights} palette={BULB_COLORS.festive} size={0.45} seed={seed * 17} driver={() => stage.headlight * train.lights} />
     </group>
   )

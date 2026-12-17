@@ -4,6 +4,7 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { mulberry32 } from '../../lib/noise'
 import { stage } from '../director/director'
+import { softBox } from '../look'
 import { groundHeight } from '../world'
 
 /**
@@ -19,23 +20,28 @@ const CLUSTERS = [
 ]
 
 function cottageGeometry() {
-  const body = new THREE.BoxGeometry(5, 3.2, 4).toNonIndexed()
-  body.translate(0, 1.6, 0)
-  const roof = new THREE.CylinderGeometry(0.01, 3.9, 2.6, 4, 1).toNonIndexed()
-  roof.rotateY(Math.PI / 4)
-  roof.scale(1, 1, 0.82)
-  roof.translate(0, 3.2 + 1.3, 0)
   const paint = (g: THREE.BufferGeometry, c: string) => {
     const col = new THREE.Color(c)
     const arr = new Float32Array(g.attributes.position.count * 3)
     for (let i = 0; i < g.attributes.position.count; i++) arr.set([col.r, col.g, col.b], i * 3)
     g.setAttribute('color', new THREE.BufferAttribute(arr, 3))
+    return g
   }
-  paint(body, '#3a2a22')
-  paint(roof, '#e4eef2')
-  const g = mergeGeometries([body, roof])!
-  g.computeVertexNormals()
-  return g
+  const body = paint(softBox(5, 3.4, 4, 0.4), '#e58b5b')
+  body.translate(0, 1.6, 0)
+  // puffy snow roof: a soft box pinched toward the ridge
+  const roof = softBox(6.2, 3, 5.4, 0.6, 2)
+  const p = roof.attributes.position as THREE.BufferAttribute
+  for (let i = 0; i < p.count; i++) {
+    const k = THREE.MathUtils.clamp((p.getY(i) + 1.5) / 3, 0, 1)
+    p.setZ(i, p.getZ(i) * (1 - k * 0.78))
+    p.setX(i, p.getX(i) * (1 - k * 0.12))
+  }
+  roof.translate(0, 4.3, 0)
+  roof.computeVertexNormals()
+  const chimney = softBox(0.8, 2, 0.8, 0.15)
+  chimney.translate(1.4, 5.4, 0.6)
+  return mergeGeometries([body, paint(roof, '#f4f9ff'), paint(chimney, '#a8503f')])!
 }
 
 const windowVertex = /* glsl */ `

@@ -9,21 +9,21 @@ import { distToTrack, groundHeight, inStationArea } from '../world'
  * hero sightline to the approaching train.
  */
 function boulderGeometry() {
-  const g = new THREE.IcosahedronGeometry(1, 3)
+  const g = new THREE.SphereGeometry(1, 20, 14)
   const p = g.attributes.position as THREE.BufferAttribute
   const col = new Float32Array(p.count * 3)
-  const rock = new THREE.Color('#2c3538')
-  const snow = new THREE.Color('#eef5f8')
+  const rock = new THREE.Color('#5b6f95')
+  const snow = new THREE.Color('#f7fbff')
   const c = new THREE.Color()
   const v = new THREE.Vector3()
   for (let i = 0; i < p.count; i++) {
     v.fromBufferAttribute(p, i)
-    const n = simplex2(v.x * 1.7 + v.z, v.y * 1.7) * 0.22 + simplex2(v.x * 4, v.z * 4) * 0.08
+    const n = simplex2(v.x * 0.9 + v.z * 0.7, v.y * 0.9 - v.z * 0.5) * 0.16
     v.multiplyScalar(1 + n)
-    v.y *= 0.62
+    v.y *= 0.74
     p.setXYZ(i, v.x, v.y, v.z)
     // snow settles on the upper, outward-facing surface
-    const snowAmt = THREE.MathUtils.smoothstep(v.y + n * 0.6, -0.05, 0.3)
+    const snowAmt = THREE.MathUtils.smoothstep(v.y + n * 0.6, 0.0, 0.14)
     c.copy(rock).lerp(snow, snowAmt)
     col.set([c.r, c.g, c.b], i * 3)
   }

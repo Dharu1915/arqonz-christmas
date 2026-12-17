@@ -1,15 +1,14 @@
 import { useMemo } from 'react'
 import * as THREE from 'three'
-import { fbm, ridged, smoothstep } from '../../lib/noise'
+import { fbm, smoothstep } from '../../lib/noise'
 
 const CENTER = new THREE.Vector2(-20, -300)
 const R_INNER = 520
 const R_OUTER = 2000
 
 /**
- * A full 360° ring of alpine ranges around the valley. Heights come from a
- * ridged multifractal so crests are sharp; colour is driven by slope so
- * snow settles on gentle faces and dark rock shows on steep ones.
+ * A full 360° ring of storybook peaks around the valley: big, rounded forms
+ * with a thick cap of snow that drips down over blue-violet rock.
  */
 export function Mountains({ segments }: { segments: [number, number] }) {
   const geometry = useMemo(() => {
@@ -27,13 +26,10 @@ export function Mountains({ segments }: { segments: [number, number] }) {
         // Taller, more dramatic peaks in the direction we mostly look (−z).
         const facing = 0.55 + 0.45 * smoothstep(-0.2, -1, Math.sin(ang))
         const rise = smoothstep(R_INNER, R_INNER + 520, radius) * (1 - smoothstep(R_OUTER - 300, R_OUTER, radius) * 0.5)
-        // Domain-warped ridges → broad massifs with sharp crests, not shards.
-        const wx = x * 0.0011 + fbm(x * 0.0007, z * 0.0007, 3) * 0.9
-        const wz = z * 0.0011 + fbm(x * 0.0007 + 5.2, z * 0.0007 - 3.1, 3) * 0.9
-        const peaks = Math.pow(ridged(wx + 7.3, wz - 2.1, 7), 1.35)
-        const body = fbm(x * 0.0009, z * 0.0009, 3) * 0.5 + 0.5
-        const detail = fbm(x * 0.012 + 1.3, z * 0.012, 4) * 16 + fbm(x * 0.045, z * 0.045, 2) * 4
-        const h = rise * facing * (peaks * 380 + body * 110 + detail) - 14
+        // Soft, separate humps: two smooth layers, no fine detail.
+        const peaks = Math.pow(smoothstep(-0.6, 0.7, fbm(x * 0.0026 + 7.3, z * 0.0026 - 2.1, 2)), 1.25)
+        const body = fbm(x * 0.0012, z * 0.0012, 2) * 0.5 + 0.5
+        const h = rise * facing * (peaks * 330 + body * 110) - 14
         pos.set([x, h, z], ((r * (segA + 1)) + a) * 3)
       }
     }
@@ -53,14 +49,16 @@ export function Mountains({ segments }: { segments: [number, number] }) {
 
     const normals = geo.attributes.normal as THREE.BufferAttribute
     const colors = new Float32Array(verts * 3)
-    const snow = new THREE.Color('#e9f2f6')
-    const rock = new THREE.Color('#3a4a50')
-    const forest = new THREE.Color('#0c1c1d')
+    const snow = new THREE.Color('#f4f9ff')
+    const rock = new THREE.Color('#5f78ad')
+    const forest = new THREE.Color('#1d5566')
     const c = new THREE.Color()
     for (let i = 0; i < verts; i++) {
       const ny = normals.getY(i)
       const y = pos[i * 3 + 1]
-      const snowAmt = smoothstep(0.12, 0.72, ny) * smoothstep(6, 50, y) + smoothstep(140, 260, y) * 0.45
+      // The snow line wanders, so the caps look poured on.
+      const line = 150 + fbm(pos[i * 3] * 0.01, pos[i * 3 + 2] * 0.01, 1) * 60 - (ny - 0.7) * 160
+      const snowAmt = smoothstep(line - 12, line + 12, y)
       c.copy(rock).lerp(snow, Math.min(1, snowAmt))
       // Dark tree line on the lower slopes.
       c.lerp(forest, (1 - smoothstep(10, 70, y)) * 0.75)
@@ -71,7 +69,7 @@ export function Mountains({ segments }: { segments: [number, number] }) {
   }, [segments])
 
   const material = useMemo(() => {
-    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, envMapIntensity: 0.25 })
+    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, metalness: 0, envMapIntensity: 0.25, fog: false })
     // Aerial perspective: valley haze pools around the mountain feet so ranges layer into depth.
     m.onBeforeCompile = (shader) => {
       shader.vertexShader = shader.vertexShader
@@ -82,8 +80,8 @@ export function Mountains({ segments }: { segments: [number, number] }) {
         .replace(
           '#include <fog_fragment>',
           `#include <fog_fragment>
-           float haze = (1.0 - smoothstep(-10.0, 170.0, vHazeY)) * 0.62;
-           gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.07, 0.22, 0.235), haze);`,
+           float haze = 0.22 + (1.0 - smoothstep(-10.0, 190.0, vHazeY)) * 0.38;
+           gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.045, 0.13, 0.27), haze);`,
         )
     }
     return m

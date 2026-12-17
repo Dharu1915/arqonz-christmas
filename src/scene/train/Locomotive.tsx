@@ -3,6 +3,7 @@ import { useMemo, useRef, type ReactNode } from 'react'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { mulberry32, simplex2 } from '../../lib/noise'
+import { softBox } from '../look'
 import { stage } from '../director/director'
 import { STATION_STOP_S } from '../world'
 import { HeadlampFX, MarkerLamp } from './HeadlampFX'
@@ -55,7 +56,7 @@ function wreathGeometry(R: number, r: number) {
   const v = new THREE.Vector3()
   for (let i = 0; i < p.count; i++) {
     v.fromBufferAttribute(p, i)
-    const n = simplex2(v.x * 11, v.y * 11 + v.z * 7) * 0.32 + simplex2(v.x * 27, v.y * 27) * 0.14
+    const n = simplex2(v.x * 7, v.y * 7 + v.z * 5) * 0.24
     const ang = Math.atan2(v.y, v.x)
     const cx = Math.cos(ang) * R
     const cy = Math.sin(ang) * R
@@ -68,15 +69,15 @@ function wreathGeometry(R: number, r: number) {
 
 function cowcatcherGeometry() {
   const bars: THREE.BufferGeometry[] = []
-  for (let i = 0; i < 11; i++) {
-    const x = -1.25 + i * 0.25
-    const b = new THREE.BoxGeometry(0.07, 0.95, 0.07)
+  for (let i = 0; i < 8; i++) {
+    const x = -1.25 + i * 0.357
+    const b = softBox(0.12, 0.95, 0.12, 0.05)
     b.rotateX(-0.62)
     b.rotateY(-x * 0.32)
     b.translate(x * (0.82 + 0.18 * (1 - Math.abs(x) / 1.25)), 0.5, 6.22 - Math.abs(x) * 0.18)
     bars.push(b.toNonIndexed())
   }
-  const top = new THREE.BoxGeometry(2.8, 0.1, 0.12)
+  const top = softBox(2.9, 0.18, 0.2, 0.08)
   top.translate(0, 0.9, 5.95)
   bars.push(top.toNonIndexed())
   return mergeGeometries(bars)!
@@ -89,6 +90,17 @@ function archGeometry(radius: number, halfWidth: number, length: number, thickne
   g.rotateX(-Math.PI / 2)
   g.translate(0, -radius, 0)
   return g
+}
+
+/** Cab front wall whose top follows the arch of the roof. */
+function cabFrontGeometry(halfW: number, height: number) {
+  const a = Math.asin(halfW / 3.2)
+  const s = new THREE.Shape()
+  s.moveTo(-halfW, 0)
+  s.lineTo(halfW, 0)
+  s.absarc(0, height - 3.2, 3.2, Math.PI / 2 - a, Math.PI / 2 + a, false)
+  s.closePath()
+  return new THREE.ExtrudeGeometry(s, { depth: 0.08, bevelEnabled: false, curveSegments: 16 })
 }
 
 function Rods({ side }: { side: 1 | -1 }) {
@@ -176,13 +188,14 @@ export function Locomotive({ children, quality = 'high' }: { children?: ReactNod
   const geo = useMemo(() => {
     const { cab } = LOCO
     return {
-      chimney: lathe([[0.001, 0], [0.3, 0], [0.27, 0.3], [0.25, 0.62], [0.31, 0.78], [0.44, 0.94], [0.46, 1.02], [0.4, 1.05], [0.3, 1.02], [0.001, 1.0]]),
-      dome: lathe([[0.001, 0], [0.46, 0], [0.44, 0.2], [0.38, 0.38], [0.25, 0.5], [0.001, 0.56]]),
-      sandDome: lathe([[0.001, 0], [0.36, 0], [0.34, 0.14], [0.26, 0.28], [0.001, 0.34]]),
-      wreath: wreathGeometry(0.8, 0.17),
+      chimney: lathe([[0.001, 0], [0.42, 0], [0.4, 0.08], [0.33, 0.22], [0.31, 0.45], [0.35, 0.64], [0.5, 0.82], [0.6, 0.93], [0.62, 1.02], [0.57, 1.09], [0.46, 1.08], [0.4, 1.0], [0.001, 0.96]]),
+      dome: lathe([[0.001, 0], [0.56, 0], [0.57, 0.2], [0.53, 0.4], [0.42, 0.57], [0.24, 0.67], [0.001, 0.7]]),
+      sandDome: lathe([[0.001, 0], [0.46, 0], [0.46, 0.16], [0.4, 0.32], [0.25, 0.43], [0.001, 0.47]]),
+      cabFront: cabFrontGeometry(cab.halfW, cab.roof - cab.floor),
+      wreath: wreathGeometry(0.78, 0.22),
       cowcatcher: cowcatcherGeometry(),
       roof: archGeometry(3.2, cab.halfW + 0.22, cab.z0 - cab.z1 + 0.5),
-      roofSnow: archGeometry(3.2, cab.halfW + 0.12, cab.z0 - cab.z1 + 0.3, 0.07),
+      roofSnow: archGeometry(3.2, cab.halfW + 0.12, cab.z0 - cab.z1 + 0.42, 0.2),
       garlandL: garlandGeometry(
         [new THREE.Vector3(-1.52, 1.66, -1.2), new THREE.Vector3(-1.53, 1.5, 0.6), new THREE.Vector3(-1.53, 1.66, 2.2), new THREE.Vector3(-1.52, 1.5, 3.8), new THREE.Vector3(-1.5, 1.66, 5.2)],
         0.085,
@@ -201,7 +214,7 @@ export function Locomotive({ children, quality = 'high' }: { children?: ReactNod
     const ring: THREE.Vector3[] = []
     for (let i = 0; i < 28; i++) {
       const a = (i / 28) * Math.PI * 2
-      ring.push(new THREE.Vector3(Math.cos(a) * 0.82, LOCO.boilerY + Math.sin(a) * 0.82, 5.42))
+      ring.push(new THREE.Vector3(Math.cos(a) * 0.82, LOCO.boilerY + Math.sin(a) * 0.82, 5.5))
     }
     const strings = [
       ...stringAlong([new THREE.Vector3(-1.52, 1.68, -1.2), new THREE.Vector3(-1.52, 1.68, 5.2)], 0.42, 0),
@@ -218,7 +231,7 @@ export function Locomotive({ children, quality = 'high' }: { children?: ReactNod
     return Array.from({ length: 12 }, (_, i) => {
       const a = (i / 12) * Math.PI * 2 + rand() * 0.2
       const r = 0.8 + (rand() - 0.5) * 0.12
-      return { pos: [Math.cos(a) * r, LOCO.boilerY + Math.sin(a) * r, 5.38] as [number, number, number], gold: i % 2 === 0, s: 0.07 + rand() * 0.03 }
+      return { pos: [Math.cos(a) * r, LOCO.boilerY + Math.sin(a) * r, 5.44] as [number, number, number], gold: i % 2 === 0, s: 0.1 + rand() * 0.035 }
     })
   }, [])
 
@@ -245,10 +258,10 @@ export function Locomotive({ children, quality = 'high' }: { children?: ReactNod
         <boxGeometry args={[1.25, 0.42, 11.2]} />
       </mesh>
       {LOCO.drivers.map((z) => (
-        <WheelSet key={z} z={z} r={LOCO.driverR} spokes={14} />
+        <WheelSet key={z} z={z} r={LOCO.driverR} spokes={8} />
       ))}
-      <WheelSet z={LOCO.pilotZ} r={LOCO.pilotR} spokes={8} />
-      <WheelSet z={LOCO.trailZ} r={LOCO.trailR} spokes={10} />
+      <WheelSet z={LOCO.pilotZ} r={LOCO.pilotR} spokes={6} />
+      <WheelSet z={LOCO.trailZ} r={LOCO.trailR} spokes={6} />
       <Rods side={1} />
       <Rods side={-1} />
 
@@ -297,7 +310,7 @@ export function Locomotive({ children, quality = 'high' }: { children?: ReactNod
       </mesh>
       {[-0.7, 0.8, 2.3, 3.7].map((z) => (
         <mesh key={z} material={MAT.brass} position={[0, LOCO.boilerY, z]}>
-          <torusGeometry args={[LOCO.boilerR + 0.01, 0.028, 8, 48]} />
+          <torusGeometry args={[LOCO.boilerR + 0.01, 0.055, 10, 48]} />
         </mesh>
       ))}
       {/* smokebox + door */}
@@ -339,12 +352,12 @@ export function Locomotive({ children, quality = 'high' }: { children?: ReactNod
       {/* chimney, domes, whistle */}
       <mesh geometry={geo.chimney} material={MAT.red} position={[0, LOCO.boilerY + 0.85, LOCO.chimneyZ]} castShadow />
       <mesh material={MAT.brass} position={[0, LOCO.boilerY + 0.85 + 1.0, LOCO.chimneyZ]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[0.45, 0.035, 8, 32]} />
+        <torusGeometry args={[0.6, 0.055, 10, 36]} />
       </mesh>
       <object3D ref={chimneyTop} position={[0, LOCO.boilerY + 0.85 + 1.1, LOCO.chimneyZ]} />
       <mesh geometry={geo.dome} material={MAT.red} position={[0, LOCO.boilerY + 0.88, 2.4]} castShadow />
       <mesh material={MAT.brass} position={[0, LOCO.boilerY + 0.9, 2.4]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[0.46, 0.03, 8, 32]} />
+        <torusGeometry args={[0.57, 0.05, 10, 36]} />
       </mesh>
       <mesh geometry={geo.sandDome} material={MAT.paint} position={[0, LOCO.boilerY + 0.9, 0.7]} castShadow />
       <mesh material={MAT.brass} position={[0, LOCO.boilerY + 1.15, -0.75]}>
@@ -352,7 +365,7 @@ export function Locomotive({ children, quality = 'high' }: { children?: ReactNod
       </mesh>
 
       {/* headlamp: brass housing, glowing lens, full FX */}
-      <group position={[0, LOCO.boilerY + 1.18, 5.0]}>
+      <group position={[0, LOCO.boilerY + 1.3, 5.0]} scale={1.35}>
         <mesh material={MAT.brass} rotation={[Math.PI / 2, 0, 0]} castShadow>
           <cylinderGeometry args={[0.26, 0.3, 0.5, 24]} />
         </mesh>
@@ -389,9 +402,7 @@ export function Locomotive({ children, quality = 'high' }: { children?: ReactNod
       {/* ---------- cab ---------- */}
       <group>
         {/* front wall with spectacle windows */}
-        <mesh material={MAT.paint} position={[0, cab.floor + wallH / 2, cab.z0]} castShadow>
-          <boxGeometry args={[cab.halfW * 2, wallH, 0.08]} />
-        </mesh>
+        <mesh geometry={geo.cabFront} material={MAT.paint} position={[0, cab.floor, cab.z0 - 0.04]} castShadow />
         {[0.55, -0.55].map((x) => (
           <mesh key={x} material={MAT.glassWarm} position={[x, cab.floor + 1.75, cab.z0 + 0.05]} rotation={[Math.PI / 2, 0, 0]}>
             <cylinderGeometry args={[0.24, 0.24, 0.02, 24]} />
@@ -409,11 +420,11 @@ export function Locomotive({ children, quality = 'high' }: { children?: ReactNod
             <mesh material={MAT.brass} position={[sd * 0.05, cab.floor + 1.16, cabMidZ]}>
               <boxGeometry args={[0.04, 0.035, cabDepth - 0.3]} />
             </mesh>
-            <mesh material={MAT.paint} position={[0, cab.floor + wallH / 2, cab.z0 - 0.17]} castShadow>
-              <boxGeometry args={[0.08, wallH, 0.34]} />
+            <mesh material={MAT.paint} position={[0, cab.floor + wallH / 2 - 0.15, cab.z0 - 0.17]} castShadow>
+              <boxGeometry args={[0.12, wallH - 0.3, 0.34]} />
             </mesh>
-            <mesh material={MAT.paint} position={[0, cab.floor + wallH / 2, cab.z1 + 0.2]} castShadow>
-              <boxGeometry args={[0.08, wallH, 0.4]} />
+            <mesh material={MAT.paint} position={[0, cab.floor + wallH / 2 - 0.15, cab.z1 + 0.2]} castShadow>
+              <boxGeometry args={[0.12, wallH - 0.3, 0.4]} />
             </mesh>
             {/* grab rails */}
             <mesh material={MAT.brass} position={[sd * 0.07, cab.floor + 0.9, cab.z1 + 0.45]}>

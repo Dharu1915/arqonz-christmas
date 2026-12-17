@@ -2,7 +2,8 @@ import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { mulberry32 } from '../../lib/noise'
-import { buildSpruce } from '../environment/PineForest'
+import { faceViewer, softStar } from '../look'
+import { buildSpruce, SPRUCE_HEIGHT, spruceRadius } from '../environment/PineForest'
 import { BULB_COLORS } from '../train/parts'
 import { TREE_HEIGHT, treePlace } from '../world'
 import { fin } from './finaleState'
@@ -59,16 +60,18 @@ const haloFragment = /* glsl */ `
   }
 `
 
+const starShape = softStar(1.7, 0.5)
+
 /** Dark among the pines all evening; the crown of the village once the finale lights it. */
 export function GreatTree({ bulbs }: { bulbs: number }) {
   const place = treePlace()
   const star = useRef<THREE.Mesh>(null)
   const halo = useRef<THREE.Mesh>(null)
   const spruce = useMemo(() => {
-    const g = buildSpruce(12, 0.3)
+    const g = buildSpruce(12, 0.45, 4)
     g.computeBoundingBox()
     const k = TREE_HEIGHT / g.boundingBox!.max.y
-    g.scale(k * 1.12, k, k * 1.12)
+    g.scale(k * 1.05, k, k * 1.05)
     return g
   }, [])
   const geo = useMemo(() => {
@@ -83,15 +86,17 @@ export function GreatTree({ bulbs }: { bulbs: number }) {
       col.push(c.r, c.g, c.b)
       seed.push(...s)
     }
-    const radius = (t: number) => THREE.MathUtils.lerp(8.6, 0.5, Math.pow(t, 0.92))
+    const k = TREE_HEIGHT / SPRUCE_HEIGHT
+    const radius = (y: number) => spruceRadius(y / k) * k * 1.05
     for (let i = 0; i < bulbs; i++) {
       // two strings of warm light winding up, scattered coloured bulbs between
       const string = i % 3 !== 0
       const t = string ? i / bulbs : r()
       const a = string ? t * Math.PI * 2 * 9 + (i % 2) * Math.PI : r() * Math.PI * 2
-      const rad = radius(t) * (string ? 1.02 : 0.86 + r() * 0.16)
+      const y = 3.6 + t * (TREE_HEIGHT - 5)
+      const rad = radius(y) * (string ? 1.06 : 1 + r() * 0.1) + 0.15
       add(
-        [Math.cos(a) * rad, 3.6 + t * (TREE_HEIGHT - 5), Math.sin(a) * rad],
+        [Math.cos(a) * rad, y, Math.sin(a) * rad],
         string ? BULB_COLORS.gold[i % 3] : BULB_COLORS.festive[Math.floor(r() * 5)],
         [t, r(), string ? 0.95 : 1.5, 0],
       )
@@ -122,7 +127,7 @@ export function GreatTree({ bulbs }: { bulbs: number }) {
     mat.uniforms.uPixel.value = (size.height * gl.getPixelRatio()) / (2 * Math.tan(THREE.MathUtils.degToRad((camera as THREE.PerspectiveCamera).fov) / 2))
     gold.emissiveIntensity = lit * 2
     haloMat.uniforms.uLevel.value = lit * (0.8 + 1.6 * Math.exp(-fin.burst * 1.4))
-    if (star.current) star.current.rotation.y = clock.elapsedTime * 0.4
+    if (star.current) faceViewer(star.current, camera, clock.elapsedTime)
     halo.current?.quaternion.copy(camera.quaternion)
   })
   return (
@@ -131,7 +136,7 @@ export function GreatTree({ bulbs }: { bulbs: number }) {
         <meshStandardMaterial vertexColors roughness={0.9} side={THREE.DoubleSide} />
       </mesh>
       <mesh ref={star} material={gold} position={[0, TREE_HEIGHT + 0.6, 0]}>
-        <octahedronGeometry args={[1.35, 0]} />
+        <primitive object={starShape} attach="geometry" />
       </mesh>
       <mesh ref={halo} material={haloMat} position={[0, TREE_HEIGHT + 0.6, 0]} renderOrder={8}>
         <planeGeometry args={[34, 34]} />

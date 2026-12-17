@@ -12,16 +12,18 @@ import {
 import { santa, type SantaAction } from './santaState'
 
 const SM = {
-  velvet: new THREE.MeshPhysicalMaterial({ color: '#a0101a', roughness: 0.72, sheen: 1, sheenColor: new THREE.Color('#ff7d78'), sheenRoughness: 0.45 }),
-  fur: new THREE.MeshPhysicalMaterial({ color: '#f6f2ea', roughness: 1, sheen: 0.6, sheenColor: new THREE.Color('#ffffff'), sheenRoughness: 0.8 }),
-  hair: new THREE.MeshPhysicalMaterial({ color: '#f3f0ea', roughness: 0.75, sheen: 0.8, sheenColor: new THREE.Color('#fff8ee'), sheenRoughness: 0.5 }),
-  skin: new THREE.MeshPhysicalMaterial({ color: '#e2a283', roughness: 0.52, sheen: 0.5, sheenColor: new THREE.Color('#ff9a86'), sheenRoughness: 0.5 }),
-  blush: new THREE.MeshPhysicalMaterial({ color: '#d9806f', roughness: 0.5, sheen: 0.5, sheenColor: new THREE.Color('#ff8f80') }),
-  leather: new THREE.MeshPhysicalMaterial({ color: '#0d0d0e', roughness: 0.38, clearcoat: 0.6, clearcoatRoughness: 0.3 }),
+  velvet: new THREE.MeshPhysicalMaterial({ color: '#c8141f', roughness: 0.72, sheen: 1, sheenColor: new THREE.Color('#ff7d78'), sheenRoughness: 0.45 }),
+  fur: new THREE.MeshPhysicalMaterial({ color: '#fffaf2', roughness: 1, sheen: 0.6, sheenColor: new THREE.Color('#ffffff'), sheenRoughness: 0.8 }),
+  hair: new THREE.MeshPhysicalMaterial({ color: '#fffaf4', roughness: 0.75, sheen: 0.8, sheenColor: new THREE.Color('#fff8ee'), sheenRoughness: 0.5 }),
+  skin: new THREE.MeshPhysicalMaterial({ color: '#f5b592', roughness: 0.52, sheen: 0.5, sheenColor: new THREE.Color('#ff9a86'), sheenRoughness: 0.5 }),
+  blush: new THREE.MeshPhysicalMaterial({ color: '#f08a78', roughness: 0.5, sheen: 0.5, sheenColor: new THREE.Color('#ff8f80') }),
+  leather: new THREE.MeshPhysicalMaterial({ color: '#3a2a2c', roughness: 0.38, clearcoat: 0.6, clearcoatRoughness: 0.3 }),
+  mitten: new THREE.MeshPhysicalMaterial({ color: '#1f9c78', roughness: 0.8, sheen: 0.8, sheenColor: new THREE.Color('#9fe8cf'), sheenRoughness: 0.6 }),
   sclera: new THREE.MeshPhysicalMaterial({ color: '#f7f4ef', roughness: 0.15, clearcoat: 1 }),
-  iris: new THREE.MeshPhysicalMaterial({ color: '#3b6f8f', roughness: 0.1, clearcoat: 1 }),
+  iris: new THREE.MeshPhysicalMaterial({ color: '#3f8fd0', roughness: 0.1, clearcoat: 1 }),
   pupil: new THREE.MeshBasicMaterial({ color: '#05070a' }),
-  lip: new THREE.MeshStandardMaterial({ color: '#8f4038', roughness: 0.5 }),
+  glint: new THREE.MeshBasicMaterial({ color: '#ffffff' }),
+  lip: new THREE.MeshStandardMaterial({ color: '#b5443f', roughness: 0.5 }),
 }
 
 /** Joint angles (radians) the rig is damped toward every frame. */
@@ -87,17 +89,17 @@ export function Santa({ role = 'cab' }: { role?: 'cab' | 'guide' }) {
     return {
       coat: coatGeometry(),
       trim: frontTrimGeometry(),
-      hem: furTorus(0.335, 0.055),
-      collar: furTorus(0.12, 0.05),
-      cuff: furTorus(0.068, 0.034),
+      hem: furTorus(0.375, 0.075),
+      collar: furTorus(0.14, 0.06),
+      cuff: furTorus(0.085, 0.045),
       bootCuff: furTorus(0.1, 0.04),
       beard: beardGeometry(),
       moustache: moustacheGeometry(),
       hair: hairGeometry(),
       hat: hatG.geo,
       hatTip: hatG.tip,
-      hatBrim: furTorus(0.138, 0.042),
-      pom: furify(new THREE.SphereGeometry(0.052, 20, 14), 0.018),
+      hatBrim: furTorus(0.134, 0.047),
+      pom: furify(new THREE.SphereGeometry(0.068, 22, 16), 0.012),
     }
   }, [])
 
@@ -216,44 +218,47 @@ export function Santa({ role = 'cab' }: { role?: 'cab' | 'guide' }) {
         <mesh geometry={g.hem} material={SM.fur} position={[0, -0.43, 0]} rotation={[Math.PI / 2, 0, 0]} />
         {/* belt & buckle */}
         <mesh material={SM.leather} position={[0, 0.02, 0.0625]} scale={[1.005, 1, 1.005]}>
-          <cylinderGeometry args={[0.392, 0.394, 0.085, 40, 1, true]} />
+          <cylinderGeometry args={[0.458, 0.46, 0.1, 40, 1, true]} />
         </mesh>
-        <mesh material={MAT.brass} position={[0, 0.02, 0.512]}>
+        <mesh material={MAT.brass} position={[0, 0.02, 0.578]}>
           <boxGeometry args={[0.13, 0.1, 0.02]} />
         </mesh>
-        <mesh material={SM.leather} position={[0, 0.02, 0.521]}>
+        <mesh material={SM.leather} position={[0, 0.02, 0.587]}>
           <boxGeometry args={[0.085, 0.058, 0.01]} />
         </mesh>
-        <mesh material={MAT.brass} position={[0, 0.02, 0.526]}>
+        <mesh material={MAT.brass} position={[0, 0.02, 0.592]}>
           <boxGeometry args={[0.012, 0.058, 0.01]} />
         </mesh>
         <mesh geometry={g.collar} material={SM.fur} position={[0, 0.53, 0.02]} rotation={[Math.PI / 2 - 0.15, 0, 0]} />
 
         {/* right arm (visitor's right) — waves and points */}
-        <group ref={rSh} position={[0.27, 0.42, 0]}>
+        <group ref={rSh} position={[0.29, 0.4, 0]}>
           <mesh material={SM.velvet} position={[0, -0.13, 0]} castShadow>
-            <capsuleGeometry args={[0.082, 0.18, 6, 16]} />
+            <capsuleGeometry args={[0.1, 0.16, 8, 18]} />
           </mesh>
           <group ref={rEl} position={[0, -0.27, 0]}>
+            <mesh material={SM.velvet}>
+              <sphereGeometry args={[0.098, 18, 12]} />
+            </mesh>
             <mesh material={SM.velvet} position={[0, -0.1, 0]} castShadow>
-              <capsuleGeometry args={[0.072, 0.15, 6, 16]} />
+              <capsuleGeometry args={[0.09, 0.13, 8, 18]} />
             </mesh>
             <mesh geometry={g.cuff} material={SM.fur} position={[0, -0.22, 0]} rotation={[Math.PI / 2, 0, 0]} />
             <group ref={rWr} position={[0, -0.25, 0]}>
-              <mesh material={SM.leather} position={[0, -0.05, 0]} scale={[0.85, 1.15, 0.55]}>
-                <sphereGeometry args={[0.062, 18, 12]} />
+              <mesh material={SM.mitten} position={[0, -0.05, 0]} scale={[0.95, 1.15, 0.7]}>
+                <sphereGeometry args={[0.075, 18, 12]} />
               </mesh>
-              <mesh material={SM.leather} position={[-0.055, -0.035, 0.01]} rotation={[0, 0, 0.7]}>
-                <capsuleGeometry args={[0.017, 0.045, 4, 10]} />
+              <mesh material={SM.mitten} position={[-0.055, -0.035, 0.01]} rotation={[0, 0, 0.7]}>
+                <capsuleGeometry args={[0.026, 0.04, 6, 12]} />
               </mesh>
               <group ref={index} position={[0, -0.1, 0]}>
-                <mesh material={SM.leather} position={[0, -0.035, 0]}>
-                  <capsuleGeometry args={[0.016, 0.06, 4, 10]} />
+                <mesh material={SM.mitten} position={[0, -0.035, 0]}>
+                  <capsuleGeometry args={[0.024, 0.055, 6, 12]} />
                 </mesh>
               </group>
               {[0.022, -0.022].map((x) => (
-                <mesh key={x} material={SM.leather} position={[x, -0.105, 0.008]} rotation={[0.35, 0, 0]}>
-                  <capsuleGeometry args={[0.016, 0.03, 4, 10]} />
+                <mesh key={x} material={SM.mitten} position={[x, -0.105, 0.008]} rotation={[0.35, 0, 0]}>
+                  <capsuleGeometry args={[0.025, 0.02, 6, 12]} />
                 </mesh>
               ))}
             </group>
@@ -261,36 +266,39 @@ export function Santa({ role = 'cab' }: { role?: 'cab' | 'guide' }) {
         </group>
 
         {/* left arm */}
-        <group ref={lSh} position={[-0.27, 0.42, 0]}>
+        <group ref={lSh} position={[-0.29, 0.4, 0]}>
           <mesh material={SM.velvet} position={[0, -0.13, 0]} castShadow>
-            <capsuleGeometry args={[0.082, 0.18, 6, 16]} />
+            <capsuleGeometry args={[0.1, 0.16, 8, 18]} />
           </mesh>
           <group ref={lEl} position={[0, -0.27, 0]}>
+            <mesh material={SM.velvet}>
+              <sphereGeometry args={[0.098, 18, 12]} />
+            </mesh>
             <mesh material={SM.velvet} position={[0, -0.1, 0]} castShadow>
-              <capsuleGeometry args={[0.072, 0.15, 6, 16]} />
+              <capsuleGeometry args={[0.09, 0.13, 8, 18]} />
             </mesh>
             <mesh geometry={g.cuff} material={SM.fur} position={[0, -0.22, 0]} rotation={[Math.PI / 2, 0, 0]} />
-            <mesh material={SM.leather} position={[0, -0.3, 0]} scale={[0.85, 1.15, 0.6]}>
-              <sphereGeometry args={[0.062, 18, 12]} />
+            <mesh material={SM.mitten} position={[0, -0.3, 0]} scale={[0.95, 1.15, 0.7]}>
+              <sphereGeometry args={[0.075, 18, 12]} />
             </mesh>
-            <mesh material={SM.leather} position={[0.05, -0.285, 0.01]} rotation={[0, 0, -0.7]}>
-              <capsuleGeometry args={[0.017, 0.045, 4, 10]} />
+            <mesh material={SM.mitten} position={[0.05, -0.285, 0.01]} rotation={[0, 0, -0.7]}>
+              <capsuleGeometry args={[0.026, 0.04, 6, 12]} />
             </mesh>
           </group>
         </group>
 
         {/* the golden gift he presents */}
-        <group ref={gift} position={[0, 0.16, 0.5]} scale={0.0001}>
+        <group ref={gift} position={[0, 0.16, 0.6]} scale={0.0001}>
           <GiftBox size={[0.34, 0.28, 0.34]} paper={4} ribbon="red" />
           <FairyLights points={sparkle} palette={BULB_COLORS.gold} size={0.18} seed={4} driver={() => pose.current.gift} />
         </group>
 
         {/* ---------- head ---------- */}
-        <group ref={head} position={[0, 0.55, 0.02]}>
+        <group ref={head} position={[0, 0.54, 0.03]} scale={1.32}>
           <mesh material={SM.skin} position={[0, 0.115, 0]} scale={[0.95, 1.06, 0.98]} castShadow>
             <sphereGeometry args={[0.125, 32, 24]} />
           </mesh>
-          <mesh material={SM.blush} position={[0, 0.1, 0.133]} scale={[1.05, 0.9, 0.95]}>
+          <mesh material={SM.blush} position={[0, 0.102, 0.14]} scale={[1.5, 1.2, 1.25]}>
             <sphereGeometry args={[0.025, 18, 12]} />
           </mesh>
           {[0, 1].map((i) => (
@@ -300,22 +308,26 @@ export function Santa({ role = 'cab' }: { role?: 'cab' | 'guide' }) {
                 cheeks.current[i] = m
               }}
               material={SM.blush}
-              scale={[1.1, 0.85, 0.55]}
+              scale={[1.25, 1.05, 0.62]}
             >
               <sphereGeometry args={[0.034, 18, 12]} />
             </mesh>
           ))}
           {/* eyes */}
           {[1, -1].map((sd, i) => (
-            <group key={sd} position={[sd * 0.043, 0.138, 0.105]}>
+            <group key={sd} position={[sd * 0.046, 0.148, 0.094]} scale={1.5}>
               <mesh material={SM.sclera}>
                 <sphereGeometry args={[0.019, 18, 14]} />
               </mesh>
               <mesh material={SM.iris} position={[0, 0, 0.0105]} scale={[1, 1, 0.75]}>
-                <sphereGeometry args={[0.0135, 16, 12]} />
+                <sphereGeometry args={[0.0145, 18, 14]} />
               </mesh>
               <mesh material={SM.pupil} position={[0, 0, 0.0172]} scale={[1, 1, 0.5]}>
-                <sphereGeometry args={[0.0085, 12, 8]} />
+                <sphereGeometry args={[0.0092, 14, 10]} />
+              </mesh>
+              {/* catchlight */}
+              <mesh material={SM.glint} position={[0.005, 0.006, 0.0212]}>
+                <sphereGeometry args={[0.0026, 8, 6]} />
               </mesh>
               <mesh
                 ref={(m) => {
@@ -327,7 +339,7 @@ export function Santa({ role = 'cab' }: { role?: 'cab' | 'guide' }) {
               </mesh>
               {/* round gold spectacles */}
               <mesh material={MAT.brass} position={[0, -0.004, 0.028]}>
-                <torusGeometry args={[0.03, 0.0032, 8, 28]} />
+                <torusGeometry args={[0.027, 0.0026, 8, 28]} />
               </mesh>
               {/* bushy brow */}
               <mesh
@@ -338,11 +350,11 @@ export function Santa({ role = 'cab' }: { role?: 'cab' | 'guide' }) {
                 position={[0, 0.036, 0.018]}
                 rotation={[0, 0, Math.PI / 2 + sd * 0.18]}
               >
-                <capsuleGeometry args={[0.0115, 0.034, 4, 10]} />
+                <capsuleGeometry args={[0.0115, 0.024, 6, 12]} />
               </mesh>
             </group>
           ))}
-          <mesh material={MAT.brass} position={[0, 0.137, 0.135]} rotation={[0, 0, Math.PI / 2]}>
+          <mesh material={MAT.brass} position={[0, 0.143, 0.137]} rotation={[0, 0, Math.PI / 2]}>
             <cylinderGeometry args={[0.003, 0.003, 0.03, 8]} />
           </mesh>
           <mesh ref={mouth} material={SM.lip} position={[0, 0.054, 0.2]} rotation={[0.1, 0, Math.PI]}>

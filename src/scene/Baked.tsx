@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+import { soften } from './look'
 
 /**
  * Collapses every static mesh beneath it into one draw call per material.
@@ -9,6 +10,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
  * Skipped (left live): subtrees with `userData.dynamic`, points, text, lights
  * and custom-shader meshes. Only shared/unmapped materials are used in this
  * project, so UVs are dropped and anything sharing a material can merge.
+ * Plain boxes and cylinders are swapped for rounded ones on the way (see look.ts).
  */
 export function Baked({ children }: { children: ReactNode }) {
   const ref = useRef<THREE.Group>(null)
@@ -27,7 +29,7 @@ export function Baked({ children }: { children: ReactNode }) {
       const mesh = o as THREE.Mesh
       const mat = mesh.material as THREE.Material
       if (mesh.isMesh && mesh.visible && !(mesh as THREE.InstancedMesh).isInstancedMesh && (mat as THREE.MeshStandardMaterial).isMeshStandardMaterial) {
-        const src = mesh.geometry
+        const src = mat.vertexColors ? mesh.geometry : soften(mesh.geometry)
         const g = new THREE.BufferGeometry()
         g.setAttribute('position', src.attributes.position.clone())
         g.setAttribute('normal', src.attributes.normal.clone())

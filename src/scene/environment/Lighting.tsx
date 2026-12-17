@@ -25,18 +25,18 @@ export function Lighting({ quality }: { quality: QualityProfile }) {
   useFrame(({ camera, scene }) => {
     const e = stage.exposure
     // Reflections fade in with the scene (start from a true black screen).
-    scene.environmentIntensity = 0.55 * e
+    scene.environmentIntensity = 0.5 * e
     if (moon.current) {
       // Shadow frustum follows the camera's look area so near trees always shadow.
       camera.getWorldDirection(tmp)
       const focus = camera.position.clone().addScaledVector(tmp.setY(0).normalize(), 38)
       moonTarget.position.copy(focus)
       moon.current.position.copy(focus).addScaledVector(MOON_DIR, 160)
-      moon.current.intensity = 2.1 * e
+      moon.current.intensity = 1.9 * e
     }
-    if (hemi.current) hemi.current.intensity = 0.85 * e
+    if (hemi.current) hemi.current.intensity = 1.15 * e
     // Soft cool fill from behind the camera so snow on the near side of trees reads.
-    if (fill.current) fill.current.intensity = 0.55 * e
+    if (fill.current) fill.current.intensity = 0.5 * e
 
     // Assign real lights to the lanterns closest to the camera.
     const sorted = lanterns
@@ -48,18 +48,18 @@ export function Lighting({ quality }: { quality: QualityProfile }) {
       if (!entry) return
       pl.position.copy(entry.l.position)
       const lit = THREE.MathUtils.smoothstep(stage.track, entry.l.u * 1.05, entry.l.u * 1.05 + 0.06)
-      pl.intensity = 26 * lit
+      pl.intensity = 34 * lit
     })
   })
 
   return (
     <>
-      <hemisphereLight ref={hemi} args={['#3d8f97', '#0a1a1c', 0]} />
+      <hemisphereLight ref={hemi} args={['#5aa9d6', '#3a3f6e', 0]} />
       <primitive object={moonTarget} />
-      <directionalLight ref={fill} color="#8fc4cf" position={[40, 60, 160]} intensity={0} />
+      <directionalLight ref={fill} color="#ffc9a3" position={[40, 60, 160]} intensity={0} />
       <directionalLight
         ref={moon}
-        color="#b7dbe6"
+        color="#bfe3ff"
         target={moonTarget}
         castShadow={quality.shadows}
         shadow-mapSize={[quality.shadowMapSize, quality.shadowMapSize]}
@@ -86,7 +86,7 @@ export function Lighting({ quality }: { quality: QualityProfile }) {
       ))}
       {/* Procedural env map: dark teal night dome with a moon panel and warm lantern strips. */}
       <Environment resolution={64} frames={1}>
-        <color attach="background" args={['#04161a']} />
+        <color attach="background" args={['#12384f']} />
         <Lightformer form="circle" intensity={6} color="#d6f0f5" position={[-40, 40, -80]} scale={14} />
         <Lightformer form="rect" intensity={1.2} color="#0f6a6c" position={[0, 6, -100]} scale={[300, 20, 1]} />
         <Lightformer form="rect" intensity={2.4} color="#ffb466" position={[6, 2, 0]} rotation-y={-Math.PI / 2} scale={[2, 6, 1]} />

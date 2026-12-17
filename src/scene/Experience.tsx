@@ -2,6 +2,7 @@ import { AdaptiveDpr, PerformanceMonitor } from '@react-three/drei'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { Suspense, useCallback, useRef, useState } from 'react'
 import * as THREE from 'three'
+import './look'
 import { useExperience } from '../state/experienceStore'
 import { CameraRig } from './camera/CameraRig'
 import { ContextGuard } from './ContextGuard'
@@ -48,7 +49,7 @@ export function Experience() {
     >
       <PerformanceMonitor key={String(resting)} onDecline={degrade} flipflops={3} />
       <AdaptiveDpr pixelated={false} />
-      <fogExp2 attach="fog" args={['#0b3135', 0.00105]} />
+      <fogExp2 attach="fog" args={['#164a5e', 0.001]} />
       <Suspense fallback={null}>
         <WinterWorld quality={quality} />
         <CameraRig />

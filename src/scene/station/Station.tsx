@@ -5,7 +5,8 @@ import { Holo, text, type Draw } from '../destinations/kit'
 import { Baked } from '../Baked'
 import { mulberry32 } from '../../lib/noise'
 import { stage } from '../director/director'
-import { buildSpruce } from '../environment/PineForest'
+import { buildSpruce, spruceRadius } from '../environment/PineForest'
+import { faceViewer, softStar } from '../look'
 import { MAT } from '../train/materials'
 import { BULB_COLORS, DYNAMIC, FairyLights, garlandGeometry, GiftBox, stringAlong } from '../train/parts'
 import { groundHeight, PLATFORM, STATION_HOUSE, trackFrame } from '../world'
@@ -17,15 +18,17 @@ import { groundHeight, PLATFORM, STATION_HOUSE, trackFrame } from '../world'
  * the track, opposite the hero camera's sightline to the train.
  */
 const SM = {
-  stone: new THREE.MeshStandardMaterial({ color: '#8b9498', roughness: 0.9 }),
-  plaster: new THREE.MeshStandardMaterial({ color: '#d8c7a6', roughness: 0.9 }),
-  timber: new THREE.MeshStandardMaterial({ color: '#3a2418', roughness: 0.75 }),
-  roofSnow: new THREE.MeshStandardMaterial({ color: '#eef4f7', roughness: 0.85 }),
-  teal: new THREE.MeshPhysicalMaterial({ color: '#003d40', roughness: 0.4, clearcoat: 0.7, metalness: 0.2 }),
-  window: new THREE.MeshStandardMaterial({ color: '#3b2411', emissive: new THREE.Color('#ffb860'), emissiveIntensity: 0, roughness: 0.3 }),
+  stone: new THREE.MeshStandardMaterial({ color: '#9aadcb', roughness: 0.9 }),
+  plaster: new THREE.MeshStandardMaterial({ color: '#ffe0a8', roughness: 0.9 }),
+  timber: new THREE.MeshStandardMaterial({ color: '#8a4f30', roughness: 0.75 }),
+  roofSnow: new THREE.MeshStandardMaterial({ color: '#f7fbff', roughness: 0.85 }),
+  teal: new THREE.MeshPhysicalMaterial({ color: '#0f8582', roughness: 0.45, clearcoat: 0.5 }),
+  window: new THREE.MeshStandardMaterial({ color: '#8a5520', emissive: new THREE.Color('#ffb860'), emissiveIntensity: 0, roughness: 0.3 }),
   clock: new THREE.MeshStandardMaterial({ color: '#fff8e6', emissive: new THREE.Color('#fff1cc'), emissiveIntensity: 0 }),
   star: new THREE.MeshStandardMaterial({ color: '#ffe2a0', emissive: new THREE.Color('#ffd27a'), emissiveIntensity: 0, metalness: 0.4, roughness: 0.3 }),
 }
+
+const starShape = softStar(0.62, 0.22)
 
 /** World position at arc length s, `off` metres to the LEFT of the track. */
 function at(s: number, off: number, y = 0) {
@@ -404,7 +407,7 @@ const drawStationSign: Draw = (c, w, h) => {
 }
 
 function ChristmasTree({ s, off }: { s: number; off: number }) {
-  const geo = useMemo(() => buildSpruce(12, 0.16), [])
+  const geo = useMemo(() => buildSpruce(12, 0.3, 3), [])
   const p = useMemo(() => at(s, off, PLATFORM.height + 0.05), [])
   const scale = 0.72
   const { lights, baubles } = useMemo(() => {
@@ -413,22 +416,22 @@ function ChristmasTree({ s, off }: { s: number; off: number }) {
     for (let i = 0; i < 170; i++) {
       const t = i / 170
       const y = 1.4 + t * 8.2
-      const r = THREE.MathUtils.lerp(2.35, 0.25, Math.pow(t, 0.9)) * (0.92 + rand() * 0.14)
+      const r = spruceRadius(y) * (1 + rand() * 0.08) + 0.04
       const a = t * Math.PI * 2 * 9
       lights.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r))
     }
     const baubles = Array.from({ length: 46 }, (_, i) => {
       const t = rand()
       const y = 1.3 + t * 7.6
-      const r = THREE.MathUtils.lerp(2.2, 0.35, t)
+      const r = spruceRadius(y) * 1.02
       const a = rand() * Math.PI * 2
       return { p: [Math.cos(a) * r, y, Math.sin(a) * r] as [number, number, number], m: i % 3 }
     })
     return { lights, baubles }
   }, [])
   const star = useRef<THREE.Mesh>(null)
-  useFrame(({ clock }) => {
-    if (star.current) star.current.rotation.y = clock.elapsedTime * 0.5
+  useFrame(({ clock, camera }) => {
+    if (star.current) faceViewer(star.current, camera, clock.elapsedTime)
   })
   return (
     <group position={p} scale={scale}>
@@ -437,11 +440,11 @@ function ChristmasTree({ s, off }: { s: number; off: number }) {
       </mesh>
       {baubles.map((b, i) => (
         <mesh key={i} position={b.p} material={b.m === 0 ? MAT.brass : b.m === 1 ? MAT.red : MAT.steel}>
-          <sphereGeometry args={[0.13, 14, 10]} />
+          <sphereGeometry args={[0.2, 18, 14]} />
         </mesh>
       ))}
       <mesh ref={star} userData={DYNAMIC} material={SM.star} position={[0, 10.5, 0]}>
-        <octahedronGeometry args={[0.42, 0]} />
+        <primitive object={starShape} attach="geometry" />
       </mesh>
       <FairyLights points={lights} palette={BULB_COLORS.festive} size={0.55} seed={42} driver={() => stage.track} />
     </group>

@@ -3,6 +3,7 @@ import { forwardRef, useMemo } from 'react'
 import * as THREE from 'three'
 import { mulberry32, simplex2 } from '../../lib/noise'
 import { Baked } from '../Baked'
+import { softBox, softCylinder } from '../look'
 import { GIFT_PAPERS, MAT } from './materials'
 
 /* ------------------------------------------------------------------ */
@@ -17,20 +18,20 @@ function wheelGeometries(radius: number, spokes: number) {
   const key = `${radius}-${spokes}`
   const hit = wheelCache.get(key)
   if (hit) return hit
-  const tyre = new THREE.CylinderGeometry(radius, radius, 0.14, 36, 1)
+  const tyre = softCylinder(radius, radius, 0.2, 36, 0.05)
   tyre.rotateZ(Math.PI / 2)
   const flange = new THREE.CylinderGeometry(radius * 1.07, radius * 1.07, 0.035, 36, 1)
   flange.rotateZ(Math.PI / 2)
   flange.translate(-0.07, 0, 0)
-  const rim = new THREE.TorusGeometry(radius * 0.86, radius * 0.07, 8, 36)
+  const rim = new THREE.TorusGeometry(radius * 0.84, radius * 0.11, 10, 36)
   rim.rotateY(Math.PI / 2)
-  rim.translate(0.03, 0, 0)
-  const hub = new THREE.CylinderGeometry(radius * 0.2, radius * 0.22, 0.2, 16)
+  rim.translate(0.07, 0, 0)
+  const hub = softCylinder(radius * 0.26, radius * 0.28, 0.34, 20, 0.06)
   hub.rotateZ(Math.PI / 2)
   const spokeGeos: THREE.BufferGeometry[] = []
   for (let i = 0; i < spokes; i++) {
-    const sp = new THREE.BoxGeometry(0.045, radius * 0.82, 0.06)
-    sp.translate(0.03, radius * 0.45, 0)
+    const sp = softBox(0.09, radius * 0.82, 0.11, 0.04)
+    sp.translate(0.07, radius * 0.45, 0)
     sp.rotateX((i / spokes) * Math.PI * 2)
     spokeGeos.push(sp)
   }
@@ -183,12 +184,12 @@ export function stringAlong(path: THREE.Vector3[], spacing: number, sag = 0) {
 export function garlandGeometry(path: THREE.Vector3[], radius = 0.09, seed = 3) {
   const curve = new THREE.CatmullRomCurve3(path)
   const segs = Math.max(16, Math.round(curve.getLength() * 14))
-  const g = new THREE.TubeGeometry(curve, segs, radius, 7, false)
+  const g = new THREE.TubeGeometry(curve, segs, radius * 1.45, 8, false)
   const p = g.attributes.position as THREE.BufferAttribute
   const rand = mulberry32(seed)
   for (let i = 0; i < p.count; i++) {
-    const k = 1 + (simplex2(p.getX(i) * 9 + p.getZ(i) * 9, p.getY(i) * 9) * 0.35 + (rand() - 0.5) * 0.3)
-    const c = curve.getPointAt(Math.min(1, Math.floor(i / 8) / segs))
+    const k = 1 + (simplex2(p.getX(i) * 4 + p.getZ(i) * 4, p.getY(i) * 4) * 0.28 + (rand() - 0.5) * 0.06)
+    const c = curve.getPointAt(Math.min(1, Math.floor(i / 9) / segs))
     p.setXYZ(i, c.x + (p.getX(i) - c.x) * k, c.y + (p.getY(i) - c.y) * k, c.z + (p.getZ(i) - c.z) * k)
   }
   g.computeVertexNormals()
@@ -199,7 +200,7 @@ export function garlandGeometry(path: THREE.Vector3[], radius = 0.09, seed = 3) 
 /* Gift box                                                            */
 /* ------------------------------------------------------------------ */
 
-const bowLoop = new THREE.TorusGeometry(0.22, 0.06, 8, 18)
+const bowLoop = new THREE.TorusGeometry(0.2, 0.085, 10, 20)
 export function GiftBox({
   size = [0.6, 0.5, 0.6],
   paper = 0,
@@ -209,22 +210,20 @@ export function GiftBox({
   const [w, h, d] = size
   const rmat = ribbon === 'gold' ? MAT.ribbonGold : MAT.ribbonRed
   const s = Math.min(w, d) / 0.6
+  const geo = useMemo(
+    () => [softBox(w, h, d, 0.07 * s, 2), softBox(w * 0.2, h + 0.03 * s, d + 0.03 * s, 0.07 * s), softBox(w + 0.03 * s, h + 0.03 * s, d * 0.2, 0.07 * s)],
+    [w, h, d, s],
+  )
   return (
     <group {...props}>
-      <mesh position={[0, h / 2, 0]} material={GIFT_PAPERS[paper % GIFT_PAPERS.length]} castShadow receiveShadow>
-        <boxGeometry args={[w, h, d]} />
-      </mesh>
-      <mesh position={[0, h / 2, 0]} material={rmat}>
-        <boxGeometry args={[w * 0.16, h + 0.01, d + 0.01]} />
-      </mesh>
-      <mesh position={[0, h / 2, 0]} material={rmat}>
-        <boxGeometry args={[w + 0.01, h + 0.01, d * 0.16]} />
-      </mesh>
+      <mesh position={[0, h / 2, 0]} material={GIFT_PAPERS[paper % GIFT_PAPERS.length]} geometry={geo[0]} castShadow receiveShadow />
+      <mesh position={[0, h / 2, 0]} material={rmat} geometry={geo[1]} />
+      <mesh position={[0, h / 2, 0]} material={rmat} geometry={geo[2]} />
       <group position={[0, h + 0.02, 0]} scale={s}>
         <mesh geometry={bowLoop} material={rmat} position={[0.16, 0.12, 0]} rotation={[0, 0, 0.6]} scale={[1, 0.7, 0.6]} />
         <mesh geometry={bowLoop} material={rmat} position={[-0.16, 0.12, 0]} rotation={[0, 0, -0.6]} scale={[1, 0.7, 0.6]} />
         <mesh material={rmat} position={[0, 0.05, 0]}>
-          <sphereGeometry args={[0.07, 12, 8]} />
+          <sphereGeometry args={[0.1, 14, 10]} />
         </mesh>
       </group>
     </group>

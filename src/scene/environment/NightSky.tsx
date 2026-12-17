@@ -32,29 +32,30 @@ const skyFragment = /* glsl */ `
     vec3 dir = normalize(vDir);
     float h = dir.y;
 
-    vec3 zenith  = vec3(0.006, 0.016, 0.022);
-    vec3 upper   = vec3(0.012, 0.045, 0.058);
-    vec3 horizon = vec3(0.040, 0.165, 0.180);   // deep teal glow
-    vec3 ground  = vec3(0.020, 0.060, 0.066);
+    vec3 zenith  = vec3(0.012, 0.030, 0.085);
+    vec3 upper   = vec3(0.022, 0.095, 0.180);
+    vec3 horizon = vec3(0.110, 0.330, 0.400);   // teal afterglow
+    vec3 ground  = vec3(0.040, 0.130, 0.180);
 
     vec3 col = mix(horizon, upper, smoothstep(0.0, 0.22, h));
     col = mix(col, zenith, smoothstep(0.18, 0.75, h));
+    col += vec3(0.30, 0.13, 0.12) * exp(-pow((h - 0.03) * 11.0, 2.0)) * 0.55; // rosy glow along the hills
     col = mix(col, ground, smoothstep(0.0, -0.08, h));
 
     // Moon: crisp disk, soft halo and a wide teal-silver bloom.
     float m = max(dot(dir, normalize(uMoonDir)), 0.0);
-    float disk = smoothstep(0.99955, 0.99975, m);
+    float disk = smoothstep(0.99860, 0.99885, m);
     float halo = pow(m, 220.0) * 0.55 + pow(m, 28.0) * 0.16 + pow(m, 5.0) * 0.05;
-    vec3 moonCol = vec3(0.92, 0.97, 1.0);
+    vec3 moonCol = vec3(1.0, 0.95, 0.82);
     // Subtle maria texture on the moon disk
-    float maria = fbm(dir.xy * 900.0) * 0.25;
-    col += moonCol * disk * (1.6 - maria) + vec3(0.55, 0.80, 0.85) * halo;
+    float maria = smoothstep(0.45, 0.6, fbm(dir.xy * 160.0)) * 0.22;
+    col += moonCol * disk * (1.25 - maria) + vec3(0.55, 0.80, 0.85) * halo;
 
     // Faint turquoise aurora veil, high and slow.
     vec2 ap = vec2(dir.x / max(h + 0.25, 0.05), dir.z / max(h + 0.25, 0.05));
     float band = fbm(ap * 0.9 + vec2(uTime * 0.012, -uTime * 0.006));
     float curtain = smoothstep(0.45, 0.85, band) * smoothstep(0.08, 0.32, h) * smoothstep(0.75, 0.35, h);
-    col += vec3(0.0, 0.42, 0.38) * curtain * 0.10;
+    col += vec3(0.0, 0.42, 0.38) * curtain * 0.22;
 
     // Thin cloud banks that catch moonlight.
     float clouds = fbm(vec2(dir.x * 3.0 + uTime * 0.004, h * 9.0)) ;
@@ -134,7 +135,7 @@ export function NightSky({ starCount }: { starCount: number }) {
       const r = Math.sqrt(1 - y * y)
       pos.set([Math.cos(theta) * r * 1800, y * 1800, Math.sin(theta) * r * 1800], i * 3)
       const bright = rand()
-      const size = bright > 0.985 ? 5 + rand() * 3 : bright > 0.9 ? 2.6 + rand() * 1.5 : 1.1 + rand() * 1.4
+      const size = bright > 0.985 ? 7 + rand() * 4 : bright > 0.9 ? 3.6 + rand() * 1.8 : 1.4 + rand() * 1.6
       data.set([size, rand() * Math.PI * 2, 0.6 + rand() * 2.4, rand() > 0.8 ? rand() : 0], i * 4)
     }
     const geo = new THREE.BufferGeometry()

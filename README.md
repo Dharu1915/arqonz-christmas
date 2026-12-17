@@ -31,7 +31,8 @@ src/
     destinations/            Village (plots, markers), one file per destination, kit (parts and drawn panels),
                              showcase (live story state)
     Baked.tsx                merges static meshes into one draw call per material
-    effects/PostFX.tsx       bloom, ACES tone mapping, vignette, grain (lite chain on mobile)
+    effects/PostFX.tsx       bloom, ACES tone mapping, saturation, light vignette (lite chain on mobile)
+    look.ts                  the animated-film look: soft light, rim light, rounded shapes
     Experience.tsx           Canvas, adaptive DPR, performance monitor (lazy-loaded)
   ui/                        LoadingScreen, IntroOverlay (hero, CTA, skip), JourneyOverlay (station), MapPanel, DestinationPanel, Brand, SoundToggle, Fallback
   data/destinations.ts       all destination copy, steps and product links
@@ -124,6 +125,14 @@ in the project's environment variables to override it.
 ### Known notes
 - The browser console shows one `THREE.Clock` deprecation notice. It comes from React Three Fiber, not this project.
 - Until `arqonz-logo.svg` is added, the browser logs a 404 for it and the plain company name is shown.
+
+## Animated-film restyle
+All scenic models were restyled from realistic to a rounded, colourful animated-film look. It is an original style: no
+studio's characters, models or branding are used.
+- `src/scene/look.ts` patches the lighting shader (soft wrap and rim light) and swaps plain boxes and cylinders for rounded
+  ones inside `<Baked>`. Weak GPUs get fewer, simpler rounded shapes.
+- Trees, mountains, rocks, far cottages, gifts, people, the train's proportions and Santa were remodelled; every palette
+  was brightened. The realistic version is the first commit on `main`.
 
 ## Production assets still required
 Everything in the scene is procedural today. These need to be supplied or commissioned:
